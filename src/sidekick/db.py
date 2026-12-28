@@ -5,6 +5,7 @@ import os
 
 load_dotenv()
 
+
 class Database:
     def __init__(self):
         self.connection = psycopg.connect(
@@ -13,27 +14,28 @@ class Database:
             dbname=os.environ['POSTGRES_DB'],
             user=os.environ['POSTGRES_USER'],
             password=os.environ['POSTGRES_PASSWORD'],
-            autocommit=True
+            autocommit=True,
         )
-
 
     def create_conversation(self):
         row = self.connection.execute(
             "INSERT INTO conversations DEFAULT VALUES RETURNING id"
         ).fetchone()
+
         return row[0]
 
-    def save_message(self, conversation_id: int, role: str, content: str, tool_calls: str, tool_name: str) -> None:
+    def save_message(
+        self, conversation_id: int, role: str, content: str, tool_calls: str, tool_name: str
+    ) -> None:
         self.connection.execute(
             """
             INSERT INTO messages (conversation_id, role, content, tool_calls, tool_name)
             VALUES (%s, %s, %s, %s, %s)
             """,
-            (conversation_id, role, content, Jsonb(tool_calls) if tool_calls else None, tool_name)
+            (conversation_id, role, content, Jsonb(tool_calls) if tool_calls else None, tool_name),
         )
 
     def update_conversation_title(self, conversation_id: str, title: str):
         self.connection.execute(
-            "UPDATE conversations SET title = %s WHERE id = %s",
-            (title, conversation_id)
+            "UPDATE conversations SET title = %s WHERE id = %s", (title, conversation_id)
         )
