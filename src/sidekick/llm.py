@@ -88,7 +88,10 @@ class Conversation:
         if len(self.messages) > self.MAX_MESSAGES:
             self.compress_context()
 
-        return response.content or 'Stopped: too many steps.'
+        if response.tool_calls:
+            return 'Stopped: too many steps.'
+
+        return response.content or 'I got a blank reply. Please try again.'
 
     def compress_context(self):
         request = {

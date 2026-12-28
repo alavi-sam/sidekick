@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date
 from pathlib import Path
 
 NOTES = Path('data/notes')
@@ -31,3 +31,13 @@ def read_note(filename: str) -> str:
         return 'Error: there is no note with that name.'
 
     return (NOTES / filename).read_text()
+
+
+def days_until(day: str) -> str:
+    """Count the days from today until a date. Always use this instead of counting yourself.
+
+    Args:
+        day: The date as YYYY-MM-DD, for example 2027-01-01.
+    """
+    days = (date.fromisoformat(day) - date.today()).days
+    return f"{days} days from today"
