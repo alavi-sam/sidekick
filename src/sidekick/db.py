@@ -1,0 +1,38 @@
+import psycopg
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+class Database:
+    def __init__(self):
+        self.connection = psycopg.connect(
+            host='localhost',
+            port=5433,
+            dbname=os.environ['POSTGRES_DB'],
+            user=os.environ['POSTGRES_USER'],
+            password=os.environ['POSTGRES_PASSWORD'],
+            autocommit=True
+        )
+
+
+    def create_conversation(self):
+        row = self.connection.execute(
+            "INSERT INTO conversations DEFAULT VALUES RETURNING id"
+        ).fetchone()
+        return row[0]
+
+    def save_message(self, conversation_id: int, role: str, content: str) -> None:
+        self.connection.execute(
+            """
+            INSERT INTO messages (conversation_id, role, content)
+            VALUES (%s, %s, %s)
+            """,
+            (conversation_id, role, content)
+        )
+
+    def update_conversation_title(self, conversation_id: str, title: str):
+        self.connection.execute(
+            "UPDATE conversations SET title = %s WHERE id = %s",
+            (title, conversation_id)
+        )
