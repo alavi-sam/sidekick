@@ -1,4 +1,5 @@
 import psycopg
+from psycopg.types.json import Jsonb
 from dotenv import load_dotenv
 import os
 
@@ -22,13 +23,13 @@ class Database:
         ).fetchone()
         return row[0]
 
-    def save_message(self, conversation_id: int, role: str, content: str) -> None:
+    def save_message(self, conversation_id: int, role: str, content: str, tool_calls: str, tool_name: str) -> None:
         self.connection.execute(
             """
-            INSERT INTO messages (conversation_id, role, content)
-            VALUES (%s, %s, %s)
+            INSERT INTO messages (conversation_id, role, content, tool_calls, tool_name)
+            VALUES (%s, %s, %s, %s, %s)
             """,
-            (conversation_id, role, content)
+            (conversation_id, role, content, Jsonb(tool_calls) if tool_calls else None, tool_name)
         )
 
     def update_conversation_title(self, conversation_id: str, title: str):

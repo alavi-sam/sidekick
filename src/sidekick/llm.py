@@ -5,13 +5,14 @@ from sidekick.tools import Toolbox, check_datetime
 toolbox = Toolbox([check_datetime])
 
 class LLM:
-    def __init__(self, model='gemma4'):
+    def __init__(self, model='gemma4', toolbox: Toolbox = toolbox):
         self.model = model
         self.client = ollama.Client()
+        self.toolbox = toolbox
 
     def ask(self, messages: list) -> str:
-        response = self.client.chat(self.model, messages=messages, tools=toolbox)
-        return response.message.content or ''
+        response = self.client.chat(self.model, messages=messages, tools=self.toolbox.functions.values())
+        return response.message or ''
 
 
 class Conversation:
@@ -22,20 +23,24 @@ class Conversation:
         self.system = system
         self.llm = llm
         self.db = db
-        self.toolbox = Toolbox
+        self.toolbox = toolbox
         self.messages = [
             {'role': 'system', 'content': self.system}
         ]
         self.conversation_id = None
         self.is_new = True
 
-    def add_message(self, prompt: str, role: str):
+    def add_message(self, prompt: str, role: str, tool_name: str = None, tool_calls: str = None):
         if not self.conversation_id:
             self.conversation_id = self.db.create_conversation()
-        self.messages.append(
-            {'role': role, 'content': prompt}
-        )
-        self.db.save_message(role=role, content=prompt, conversation_id=self.conversation_id)
+        message = {'role': role, 'content': prompt}
+        if tool_name:
+            message['tool_name'] = tool_name
+        if tool_calls:
+            message['tool_calls'] = tool_calls
+        self.messages.append(message)
+        self.db.save_message(self.conversation_id, role, prompt, tool_calls, tool_name)
+
 
     def generate_title(self) -> None:
         request = {
@@ -43,7 +48,7 @@ class Conversation:
             'content': 'Write a title for this conversation in under 5 words. Reply with only the title, no formatting.',
         }
         try:
-            title = self.llm.ask(self.messages + [request]).strip().strip('*"#').strip()
+            title = self.llm.ask(self.messages + [request]).content.strip().strip('*"#').strip()
             if title:
                 self.db.update_conversation_title(self.conversation_id, title[:80])
         except Exception as error:
@@ -52,13 +57,22 @@ class Conversation:
     def chat(self, prompt: str) -> str:
         self.add_message(prompt=prompt, role='user')
         response = self.llm.ask(self.messages)
-        self.add_message(prompt=response, role='assistant')
+        calls = [tool.model_dump() for tool in response.tool_calls or []]
+        self.add_message(prompt=response.content or '', role='assistant', tool_calls=calls)
+        if response.tool_calls:
+            for tool in response.tool_calls:
+                tool_name = tool.function.name
+                args = tool.function.arguments
+                result = self.toolbox.run(name=tool_name, args=args)
+                self.add_message(role='tool', prompt=result, tool_name=tool_name)
+            response = self.llm.ask(self.messages)
+            self.add_message(role='assistant', prompt=response.content)
         if self.is_new:
             self.generate_title()
             self.is_new = False
         if len(self.messages) > self.MAX_MESSAGES:
             self.compress_context()
-        return response
+        return response.content
 
     def compress_context(self):
         request = {
@@ -71,7 +85,7 @@ class Conversation:
         self.messages = [system_prompt] + [
             {
                 'role': 'assistant',
-                'content': f'Summary of our conversation so far:\n {response}'
+                'content': f'Summary of our conversation so far:\n {response.content}'
             }
         ] + recent_prompts
 
