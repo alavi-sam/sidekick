@@ -30,7 +30,7 @@ class Conversation:
         self.add_message(prompt=prompt, role='user')
         response = self.llm.ask(self.messages)
         self.add_message(prompt=response, role='assistant')
-        if len(self.messages) > 10:
+        if len(self.messages) > self.MAX_MESSAGES:
             self.compress_context()
         return response
 
@@ -39,13 +39,13 @@ class Conversation:
             'role': 'user',
             'content': 'Summarize our conversation so far. Keep names, facts and decisions.',
         }
-        respose = self.llm.ask(messages=self.messages + [request])
+        response = self.llm.ask(messages=self.messages + [request])
         system_prompt = self.messages[0]
         recent_prompts = self.messages[-self.KEEP_RECENT:]
         self.messages = [system_prompt] + [
             {
                 'role': 'assistant',
-                'content': f'Summary of our conversation so far:\n {respose}'
+                'content': f'Summary of our conversation so far:\n {response}'
             }
         ] + recent_prompts
 
