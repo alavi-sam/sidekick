@@ -2,10 +2,10 @@ import ollama
 from sidekick.db import Database
 from sidekick.tools import Toolbox, check_datetime
 
-toolbox = Toolbox([check_datetime])
+
 
 class LLM:
-    def __init__(self, model='gemma4', toolbox: Toolbox = toolbox):
+    def __init__(self, model='gemma4', toolbox: Toolbox = None):
         self.model = model
         self.client = ollama.Client()
         self.toolbox = toolbox
@@ -59,14 +59,15 @@ class Conversation:
         response = self.llm.ask(self.messages)
         calls = [tool.model_dump() for tool in response.tool_calls or []]
         self.add_message(prompt=response.content or '', role='assistant', tool_calls=calls)
-        if response.tool_calls:
+        while response.tool_calls:
             for tool in response.tool_calls:
                 tool_name = tool.function.name
                 args = tool.function.arguments
                 result = self.toolbox.run(name=tool_name, args=args)
                 self.add_message(role='tool', prompt=result, tool_name=tool_name)
             response = self.llm.ask(self.messages)
-            self.add_message(role='assistant', prompt=response.content)
+            calls = [tool.model_dump() for tool in response.tool_calls or []]
+            self.add_message(role='assistant', prompt=response.content or '', tool_calls=calls)
         if self.is_new:
             self.generate_title()
             self.is_new = False
