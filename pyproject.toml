@@ -8,8 +8,10 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "langchain-text-splitters>=1.2.0",
     "ollama>=0.6.5",
     "psycopg[binary]>=3.3.11",
+    "pymupdf4llm>=2.3",
     "python-dotenv>=1.2.5",
 ]
 
