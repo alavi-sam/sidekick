@@ -39,3 +39,35 @@ class Database:
         self.connection.execute(
             "UPDATE conversations SET title = %s WHERE id = %s", (title, conversation_id)
         )
+
+    def insert_document(self, source: str) -> int:
+        row = self.connection.execute(
+            """
+            INSERT INTO documents (source) VALUES (%s)
+            ON CONFLICT (source) DO UPDATE SET source = EXCLUDED.source
+            RETURNING id
+            """
+            , (source,)
+        )
+
+        return row.fetchone()[0]
+
+    def insert_document_embedding(self, document_id: int, documents: list[dict]):
+        with self.connection.transaction():
+            for pos, chunk in enumerate(documents):
+                self.connection.execute(
+                    """
+                    INSERT INTO document_chunks (document_id, content, embedding, position)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (document_id, position)
+                    DO UPDATE
+
+                    SET embedding = EXCLUDED.embedding, content = EXCLUDED.content
+                    """,
+                    (document_id, chunk['content'], chunk['embedding'], pos)
+                )
+
+            self.connection.execute(
+                "DELETE FROM document_chunks WHERE document_id = %s AND position >= %s",
+                (document_id, len(documents)),
+            )
