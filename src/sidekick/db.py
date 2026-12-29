@@ -71,3 +71,18 @@ class Database:
                 "DELETE FROM document_chunks WHERE document_id = %s AND position >= %s",
                 (document_id, len(documents)),
             )
+
+    def find_similar_docs(self, embedding: list, limit=5):
+        result = self.connection.execute(
+            """
+            SELECT d.source, dc.content, dc.embedding <=> %s::vector as distance 
+            FROM document_chunks dc
+            JOIN documents as d 
+            ON d.id = dc.document_id
+            ORDER BY distance asc
+            LIMIT %s
+            """,
+            (embedding, limit)
+        )
+
+        return result.fetchall()

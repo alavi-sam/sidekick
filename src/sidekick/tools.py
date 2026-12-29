@@ -1,7 +1,6 @@
 from datetime import datetime, date
-from pathlib import Path
-
-NOTES = Path('data/notes')
+from sidekick.rag import create_embedding
+from sidekick.db import Database
 
 
 class Toolbox:
@@ -20,19 +19,6 @@ def check_datetime():
     return datetime.now().strftime("%A %d %B %Y, %H:%M")
 
 
-def list_notes() -> str:
-    """List the names of the user's note files."""
-    return '\n'.join(file.name for file in NOTES.iterdir())
-
-
-def read_note(filename: str) -> str:
-    """Read one note. Use an exact file name from list_notes."""
-    if filename not in [file.name for file in NOTES.iterdir()]:
-        return 'Error: there is no note with that name.'
-
-    return (NOTES / filename).read_text()
-
-
 def days_until(day: str) -> str:
     """Count the days from today until a date. Always use this instead of counting yourself.
 
@@ -41,3 +27,18 @@ def days_until(day: str) -> str:
     """
     days = (date.fromisoformat(day) - date.today()).days
     return f"{days} days from today"
+
+
+def make_search_files(db: Database):
+    def search_files(query: str) -> str:
+        """Search all of Sam's files: notes, appointments, shopping lists, guides and manuals.
+
+        Args:
+            query: What to look for, as a short question.
+        """
+        embedding = create_embedding([query])[0]
+        results = db.find_similar_docs(embedding, 4)
+
+        return '\n\n'.join(f'Source: {source}\n{text}' for source, text, _ in results)
+
+    return search_files
