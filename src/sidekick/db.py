@@ -40,14 +40,19 @@ class Database:
             "UPDATE conversations SET title = %s WHERE id = %s", (title, conversation_id)
         )
 
-    def insert_document(self, source: str) -> int:
+    def get_document_hashes(self) -> dict[str, str | None]:
+        rows = self.connection.execute("SELECT source, content_hash FROM documents")
+
+        return dict(rows.fetchall())
+
+    def insert_document(self, source: str, content_hash: str) -> int:
         row = self.connection.execute(
             """
-            INSERT INTO documents (source) VALUES (%s)
-            ON CONFLICT (source) DO UPDATE SET source = EXCLUDED.source
+            INSERT INTO documents (source, content_hash) VALUES (%s, %s)
+            ON CONFLICT (source) DO UPDATE SET content_hash = EXCLUDED.content_hash
             RETURNING id
             """
-            , (source,)
+            , (source, content_hash)
         )
 
         return row.fetchone()[0]

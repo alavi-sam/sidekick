@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE TABLE IF NOT EXISTS documents (
     id SERIAL PRIMARY KEY,
     source TEXT NOT NULL UNIQUE,
+    content_hash TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
