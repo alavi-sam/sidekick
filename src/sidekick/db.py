@@ -52,6 +52,12 @@ class Database:
 
         return row.fetchone()[0]
 
+    def delete_missing_documents(self, sources: list[str]) -> None:
+        """Delete every document whose source is not in the list, along with its chunks."""
+        self.connection.execute(
+            "DELETE FROM documents WHERE source <> ALL(%s)", (sources,)
+        )
+
     def insert_document_embedding(self, document_id: int, documents: list[dict]):
         with self.connection.transaction():
             for pos, chunk in enumerate(documents):

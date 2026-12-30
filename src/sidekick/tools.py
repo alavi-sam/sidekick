@@ -1,6 +1,7 @@
 from datetime import datetime, date
 from sidekick.rag import create_embedding
 from sidekick.db import Database
+from sidekick.rag import insert_documents
 
 
 class Toolbox:
@@ -29,6 +30,7 @@ def days_until(day: str) -> str:
     return f"{days} days from today"
 
 
+
 def make_search_files(db: Database):
     def search_files(query: str) -> str:
         """Search all of Sam's files: notes, appointments, shopping lists, guides and manuals.
@@ -36,6 +38,7 @@ def make_search_files(db: Database):
         Args:
             query: What to look for, as a short question.
         """
+        insert_documents(db)
         embedding = create_embedding([query])[0]
         results = db.find_similar_docs(embedding, 4)
 

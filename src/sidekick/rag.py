@@ -32,6 +32,11 @@ def insert_document(db: Database, path: str):
 
 
 def insert_documents(db: Database):
-    for folder in FOLDERS:
-        for path in glob(f'{folder}/*.md'):
-            insert_document(db, path)
+    paths = [path for folder in FOLDERS for path in glob(f'{folder}/*.md')]
+
+    for path in paths:
+        insert_document(db, path)
+
+    # No files usually means the wrong working directory, so don't wipe everything.
+    if paths:
+        db.delete_missing_documents(paths)
